@@ -1,0 +1,13 @@
+[project]
+name = "migracao-abc"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "dotenv>=0.9.9",
+    "firebird-driver>=2.1.2",
+    "firebird-lib>=2.1.0",
+    "psycopg[binary]>=3.3.9",
+    "pyodbc>=5.5.0",
+]
