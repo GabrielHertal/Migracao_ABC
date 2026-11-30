@@ -2,7 +2,7 @@ from context.database_pg import get_connection
 import time 
 from datetime import datetime
 from Utils.json_manager import salvar_json
-from Utils.functions import somente_numeros, normalize_date,normalizar_cpf
+from Utils.functions import somente_numeros, normalize_date,normalizar_cpf,inserir_9_telefone,normalizar_latin1
 from pathlib import Path
 import os
 
@@ -11,21 +11,28 @@ def tratar_dados(dados):
         "codigo": somente_numeros(dados.get("codigo")),
         "grupo": dados.get("grupo"),
         "nome": dados.get("nome"),
-        "endereco": dados.get("endereco"),
-        "bairro": dados.get("bairro"),
+        "endereco": normalizar_latin1(dados.get("endereco")),
+        "bairro": normalizar_latin1(dados.get("bairro")),
         "cep": somente_numeros(dados.get("cep")),
+        "ddd_fone": somente_numeros(dados.get("ddd_fone")),
         "fone": somente_numeros(dados.get("fone")),
         "datacad": normalize_date(dados.get("datacad")),
-        "email": dados.get("email"),
+        "datanasc": normalize_date(dados.get("datanasc"), nascimento=True),
+        "email": normalizar_latin1(dados.get("email")),
         "cpf_cnpj": normalizar_cpf(dados.get("cpf_cnpj")),
         "inscricaoest": somente_numeros(dados.get("inscricaoest")), #Possivelmente seja o RG, mas não tenho certeza
-        "fone2": somente_numeros(dados.get("fone2")),
-        "complemento_end": dados.get("complemento_end"),
+        "ddd_fone2": somente_numeros(dados.get("ddd_fone2")),
+        "fone2": inserir_9_telefone(dados.get("fone2")),
+        "complemento_end": normalizar_latin1(dados.get("complemento_end")),
         "numero_end": dados.get("numero_end"),
         "status": dados.get("status"),
         "codigo_pais_dream": somente_numeros(dados.get("codigo_pais_dream")), #Sempre 27, por que é o Brasil na base DREAM
-        "fone_tipo": dados.get("fone_tipo"),
-        "fone2_tipo": dados.get("fone2_tipo"),
+        "fone_tipo": 3 if str(dados.get("fone") or "").startswith("9")
+                        else 1 if str(dados.get("fone") or "").startswith("3")
+                        else dados.get("fone_tipo"),
+        "fone2_tipo": 3 if str(dados.get("fone2") or "").startswith("9")
+                            else 1 if str(dados.get("fone2") or "").startswith("3")
+                            else dados.get("fone2_tipo"),
         "email2": dados.get("email2")
     }
 
@@ -45,34 +52,42 @@ def buscar_dados():
                                    , clientes.endereco
                                    , clientes.bairro
                                    , clientes.cep
-                                   , clientes.fone
+                                   , substring(clientes.fone from 2 for 2) as ddd_fone
+                                   , substring(clientes.fone from 6) as fone
                                    , clientes.datacad
+                                   , dados_spc.datanasc
                                    , (case clientes.email
-                                        when '' then null
-                                        else clientes.email
-                                      end) as email
+                                               when '' then null
+                                       else clientes.email
+                                     end) as email
                                    , clientes.cpf_cnpj
                                    , clientes.inscricaoest --acredito que seja o RG na realidade
-                                   , clientes.fone2
+                                   , substring(clientes.fone2 from 2 for 2) as ddd_fone2
+                                   , substring(clientes.fone2 from 6) as fone2
                                    , (case clientes.complemento
-                                         when '' then null
-                                         else clientes.complemento
-                                      end) as complemento_end
+                                       when '' then null
+                                       else clientes.complemento
+                                       end) as complemento_end
                                    , (case clientes.numero
-                                         when '' then null
-                                         else clientes.numero
-                                      end) as numero_end
+                                       when '' then null
+                                       else clientes.numero
+                                       end) as numero_end
                                    , clientes.status
                                    , 27 as codigo_pais_dream
-                                   , clientes.fone_tipo
-                                   , clientes.fone2_tipo
+                                   , case clientes.fone_tipo
+                                       when '4' then 1
+                                       else null
+                                     end as fone_tipo
+                                   , case clientes.fone2_tipo
+                                       when '0' then 3
+                                       else null
+                                     end as fone2_tipo
                                    , (case clientes.email2
-                                         when '' then null
-                                        else clientes.email2
-                                      end) as email2
+                                           when '' then null
+                                       else clientes.email2
+                                     end) as email2
                                 from clientes
-                               where clientes.codigo in (select dados_spc.cliente
-                                                           from dados_spc)
+                                join dados_spc on dados_spc.cliente = clientes.codigo
                                order by clientes.codigo;""")  
             colunas = [desc[0] for desc in cursor.description]
             registros = cursor.fetchall()
