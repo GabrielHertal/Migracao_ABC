@@ -114,6 +114,7 @@ def normalizar_latin1(texto):
         "’": "'",
         "…": "...",
         "ˆ": "Ê",
+        "€": "E",
     }
 
     for caractere, substituto in substituicoes.items():

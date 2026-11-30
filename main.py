@@ -6,6 +6,7 @@ def main():
     print(f"Iniciando em {datetime.now()}")
     get_data_pg.Buscar_dados()
     migrate.migrar_dados()
+    migrate.migrar_autorizados()
     print(f"Finalizando em {datetime.now()}")
     date_fim = datetime.now()
     tempo_execucao = date_fim - date_ini

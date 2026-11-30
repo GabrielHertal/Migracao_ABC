@@ -1,10 +1,60 @@
 from context.database_pg import get_connection
 import time 
+import re
 from datetime import datetime
 from Utils.json_manager import salvar_json
 from Utils.functions import somente_numeros, normalize_date,normalizar_cpf,inserir_9_telefone,normalizar_latin1
 from pathlib import Path
 import os
+
+def tratar_autorizados(dados):
+    autorizado = (dados.get("autorizado") or "").strip()
+
+    # Captura a data no final: 27/06/2018 ou 13-01-2015
+    match = re.search(r"\s*-\s*(\d{2}[/-]\d{2}[/-]\d{4})$", autorizado)
+
+    nome = autorizado
+    tipo = None
+    data_nascimento = None
+
+    if match:
+        data_nascimento = match.group(1)
+        parte_anterior = autorizado[:match.start()].strip()
+        # Separa o tipo, quando informado: "NOME - FILHO"
+        partes = re.split(r"\s+-\s+", parte_anterior)
+        tipos = {"FILHO", "FILHA", "ESPOSO", "ESPOSA", "MARIDO", "CONJUGE", "PAI", "MAE", "TIO", "TIA", "PRIMO", "PRIMA"}
+        if len(partes) > 1 and partes[-1].upper() in tipos:
+            nome = " - ".join(partes[:-1]).strip()
+            tipo = partes[-1].strip()
+        else:
+            nome = parte_anterior
+    return {
+        "codigo": somente_numeros(dados.get("cliente")),
+        "autorizado_nome": normalizar_latin1(nome),
+        "autorizado_tipo": normalizar_latin1(tipo),
+        "data_nascimento": normalize_date(data_nascimento, nascimento=True),
+    }
+
+def busca_autorizados():
+    arquivo = Path(os.getenv("CAMINHO_JSON_AUTORIZADOS"))
+    if arquivo.exists():
+        print(f"Arquivo {arquivo} já existe. Removendo o arquivo antigo.")
+        arquivo.unlink()  
+        time.sleep(1)
+    with get_connection() as connection:
+        cursor = connection.cursor()
+        try:
+            cursor.execute("""select clientes_autorizados.cliente
+                                   , clientes_autorizados.autorizado
+                                from clientes_autorizados
+                               order by  1 """)  
+            colunas = [desc[0] for desc in cursor.description]
+            registros = cursor.fetchall()
+            registros_dict = [dict(zip(colunas, registro)) for registro in registros]
+            dados = [tratar_autorizados(registro) for registro in registros_dict]
+            salvar_json(arquivo, dados)
+        finally:
+            cursor.close()
 
 def tratar_dados(dados):
     return {
@@ -100,4 +150,5 @@ def buscar_dados():
 def Buscar_dados():
     print(f"Iniciando a busca de dados em {datetime.now()}")
     buscar_dados()
+    busca_autorizados()
     print(f"Busca de dados concluída em {datetime.now()}")
