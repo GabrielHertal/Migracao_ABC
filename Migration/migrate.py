@@ -70,8 +70,17 @@ def migrar_dados():
                      if dado_valido("fone", dado.get("fone")) and dado_valido("ddd_fone", dado.get("ddd_fone")): 
                         sql_telefone_res = "execute procedure si_insere_fone(1,?,?,1,null,null,'S',55,?)"
                         cursor.execute(sql_telefone_res, (cod_115,dado.get("fone"),dado.get("ddd_fone"),))
+                elif(dado.get("fone_tipo") == 3):
+                    if dado_valido("fone", dado.get("fone")) and dado_valido("ddd_fone", dado.get("ddd_fone")):
+                        print(f"Telefone celular: {dado.get('fone')} DDD: {dado.get('ddd_fone')}")
+                        sql_telefone_cel = "execute procedure si_insere_fone(1,?,?,3,null,null,'S',55,?)"
+                        cursor.execute(sql_telefone_cel, (cod_115,dado.get("fone"),dado.get("ddd_fone"),))
+                if(dado.get("fone2_tipo") == 1):
+                    if dado_valido("fone", dado.get("fone2")) and dado_valido("ddd_fone2", dado.get("ddd_fone2")): 
+                        sql_telefone_res = "execute procedure si_insere_fone(1,?,?,1,null,null,'S',55,?)"
+                    cursor.execute(sql_telefone_res, (cod_115,dado.get("fone2"),dado.get("ddd_fone2"),))
                 elif(dado.get("fone2_tipo") == 3):
-                    if dado_valido("fone2", dado.get("fone2")) and dado_valido("ddd_fone2", dado.get("ddd_fone2")):
+                    if dado_valido("fone", dado.get("fone2")) and dado_valido("ddd_fone2", dado.get("ddd_fone2")):
                         print(f"Telefone celular: {dado.get('fone2')} DDD: {dado.get('ddd_fone2')}")
                         sql_telefone_cel = "execute procedure si_insere_fone(1,?,?,3,null,null,'S',55,?)"
                         cursor.execute(sql_telefone_cel, (cod_115,dado.get("fone2"),dado.get("ddd_fone2"),))

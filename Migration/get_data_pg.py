@@ -15,7 +15,7 @@ def tratar_dados(dados):
         "bairro": normalizar_latin1(dados.get("bairro")),
         "cep": somente_numeros(dados.get("cep")),
         "ddd_fone": somente_numeros(dados.get("ddd_fone")),
-        "fone": somente_numeros(dados.get("fone")),
+        "fone": inserir_9_telefone(dados.get("fone")),
         "datacad": normalize_date(dados.get("datacad")),
         "datanasc": normalize_date(dados.get("datanasc"), nascimento=True),
         "email": normalizar_latin1(dados.get("email")),
